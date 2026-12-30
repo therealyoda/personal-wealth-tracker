@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wealth Tracker</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f5f6f8; --surface:#ffffff; --surface-2:#f0f1f4; --surface-3:#e8eaee;
+  --ink:#191919; --ink-2:#666666; --ink-3:#8f8f8f;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10); --border-strong:rgba(11,11,11,.18);
+  --accent:#257de0; --accent-2:#1b64be; --accent-wash:#e8f1fc;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --up:#006c10; --down:#c62828; --flat:#8f8f8f;
+  --bar-up:#0aac23; --bar-down:#dc3c3d;
+  --warn-bg:#fff4d6; --warn-ink:#7a5200;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --surface-2:#242424; --surface-3:#2e2e2e;
+    --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.18);
+    --accent:#338ced; --accent-2:#519ced; --accent-wash:#16263a;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --up:#53c556; --down:#eb6263; --flat:#7a7a7a;
+    --bar-up:#0aac23; --bar-down:#dc3c3d;
+    --warn-bg:#3a2f10; --warn-ink:#f5cf72;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0b0b0b; --surface:#191919; --surface-2:#242424; --surface-3:#2e2e2e;
+  --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.18);
+  --accent:#338ced; --accent-2:#519ced; --accent-wash:#16263a;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888;
+  --up:#53c556; --down:#eb6263; --flat:#7a7a7a;
+  --bar-up:#0aac23; --bar-down:#dc3c3d;
+  --warn-bg:#3a2f10; --warn-ink:#f5cf72;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--ink)}
+button{font:inherit;color:inherit}
+header.top{display:flex;align-items:center;gap:20px;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.brand .logo{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:15px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:8px;color:var(--ink-2);cursor:pointer;position:relative}
+nav.tabs button:hover{background:var(--surface-2)}
+nav.tabs button[aria-selected="true"]{background:var(--accent-wash);color:var(--accent-2);font-weight:600}
+nav.tabs .badge{display:inline-block;margin-left:6px;background:var(--warn-bg);color:var(--warn-ink);font-size:11px;padding:1px 6px;border-radius:10px;font-weight:600}
+.spacer{flex:1}
+.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main{padding:18px 24px 56px;max-width:1480px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);cursor:default;min-width:0}
+.kpi.active{box-shadow:inset 0 0 0 2px var(--accent)}
+.kpi .l{font-size:12px;color:var(--ink-2);display:flex;justify-content:space-between;gap:6px}
+.kpi .l .i{color:var(--ink-3);font-size:11px}
+.kpi .v{font-size:22px;font-weight:650;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .d{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)} .muted{color:var(--ink-2)} .small{font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+.filters label,.lbl{font-size:12px;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px}
+select,input[type=text],input[type=month],input[type=file],textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;color:var(--ink-2);cursor:pointer;font-size:13px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.btn{border:1px solid var(--border-strong);background:var(--surface);padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent-2)}
+.btn.danger{color:var(--down)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.cards.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cards.one{grid-template-columns:minmax(0,1fr)}
+@media (max-width:1000px){.cards,.cards.even{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card h2{font-size:15px;margin:0 0 2px}
+.card h3{font-size:13px;margin:18px 0 8px}
+.card .sub{font-size:12px;color:var(--ink-2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{width:100%;min-height:120px}
+.chart svg{display:block;overflow:visible}
+.empty{padding:36px 16px;text-align:center;color:var(--ink-2)}
+.empty b{display:block;color:var(--ink);margin-bottom:4px;font-size:15px}
+/* tables */
+.tw{overflow:auto;border:1px solid var(--border);border-radius:10px}
+.tw.tall{max-height:68vh}
+table.t{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+table.t th,table.t td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:left;white-space:nowrap}
+table.t thead th{background:var(--surface-2);font-weight:600;font-size:12px;color:var(--ink-2);position:sticky;top:0;z-index:2}
+table.t td.num,table.t th.num{text-align:right}
+table.t tbody tr:hover td{background:var(--surface-2)}
+table.t .sticky{position:sticky;left:0;background:var(--surface);z-index:1}
+table.t thead .sticky{z-index:3;background:var(--surface-2)}
+table.t tbody tr:hover td.sticky{background:var(--surface-2)}
+table.t tr.agg td{background:var(--accent-wash);font-weight:600}
+table.t tr.agg td.sticky{background:var(--accent-wash)}
+table.t tr.agg2 td{background:var(--surface-2);font-weight:500}
+table.t tr.agg2 td.sticky{background:var(--surface-2)}
+table.t tr.agg-last td{border-bottom:2px solid var(--axis)}
+table.t tr.grp td{background:var(--surface-2);font-weight:600;font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.03em}
+table.t td.empty-c{color:var(--ink-3);text-align:center}
+table.t th.nosnap{color:var(--ink-3);font-style:italic}
+table.t tr.inactive td{color:var(--ink-3)}
+.ind{display:inline-block;width:14px;margin-left:5px;font-size:10px;text-align:center;vertical-align:1px}
+.ind.up{color:var(--bar-up)} .ind.down{color:var(--bar-down)} .ind.flat{color:var(--flat);font-weight:700}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;background:var(--surface-3);color:var(--ink-2)}
+.pill.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.pill.ok{background:rgba(10,172,35,.14);color:var(--up)}
+.gchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.entry-in{width:150px;text-align:right;font-variant-numeric:tabular-nums}
+.entry-in.changed{border-color:var(--accent);background:var(--accent-wash)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.summary-bar{display:flex;gap:24px;flex-wrap:wrap;align-items:center;padding:12px 14px;background:var(--surface-2);border-radius:10px;margin-bottom:12px}
+.summary-bar .big{font-size:20px;font-weight:650}
+.alloc-row{display:grid;grid-template-columns:minmax(90px,140px) 1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.alloc-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alloc-row .track{height:12px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.alloc-row .bar{height:100%;border-radius:0 4px 4px 0}
+.alloc-row .vv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.defs dt{font-weight:600;margin-top:12px}
+.defs dd{margin:2px 0 0;color:var(--ink-2)}
+.defs code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:12px;color:var(--ink)}
+.matrix td.cb{text-align:center}
+.matrix input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.matrix th.rot{font-size:11px;text-align:center;white-space:normal;min-width:78px;max-width:96px;line-height:1.2}
+.note{font-size:12px;color:var(--ink-2);margin-top:8px}
+.callout{background:var(--warn-bg);color:var(--warn-ink);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+#tip{position:fixed;z-index:100;pointer-events:none;background:var(--ink);color:var(--surface);padding:7px 10px;border-radius:8px;font-size:12px;line-height:1.45;max-width:300px;box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+#tip .muted{color:var(--ink-3)}
+#tip table{border-collapse:collapse}
+#tip td{padding:1px 0}
+#tip td+td{padding-left:12px;text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:all .2s;z-index:110;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+[hidden]{display:none!important}
+@media print{header.top .top-actions,.filters{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">₹</span>Wealth Tracker</div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <span class="spacer"></span>
+  <div class="top-actions">
+    <span class="lbl">Number format
+      <span class="seg" id="fmtSeg"></span>
+    </span>
+    <button class="btn" onclick="exportExcel()" title="Download the current grid view, a monthly summary and all saved data as an Excel workbook">⬇ Export to Excel</button>
+  </div>
+</header>
+<main>
+  <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+  <section class="filters" id="filters" aria-label="Filters"></section>
+  <section id="tab-dashboard"></section>
+  <section id="tab-entry" hidden></section>
+  <section id="tab-grid" hidden></section>
+  <section id="tab-admin" hidden></section>
+</main>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* =========================================================================
+   Wealth Tracker — single-file app. Data lives in this browser's localStorage.
+   ========================================================================= */
+const KEY='wealthTracker.v1', UIKEY='wealthTracker.ui.v1';
+const GROUPS=['Savings','Investments','Retirement'];
+const GVAR={Savings:'var(--s1)',Investments:'var(--s2)',Retirement:'var(--s3)'};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const KINDS=['Bank','Broker','AMC / Fund house','Employer','Government','Insurance','Other'];
+const CMP={mom:{lbl:'MoM',long:'Month over month'},qoq:{lbl:'QoQ',long:'Quarter over quarter'},yoy:{lbl:'YoY',long:'Year over year'},ytd:{lbl:'YTD',long:'Year to date'}};
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+
+/* ---------- state ---------- */
+function defaultState(){
+  const cats=[['Savings Account','Savings'],['Fixed Deposit','Savings'],['Recurring Deposit','Savings'],
+    ['Mutual Funds','Investments'],['Stocks','Investments'],['Bonds','Investments'],['Gold','Investments'],
+    ['PPF','Retirement'],['EPF / Provident Fund','Retirement'],['NPS / Pension','Retirement']]
+    .map(([name,group])=>({id:uid(),name,group,archived:false}));
+  return {version:1,settings:{theme:'auto'},categories:cats,institutions:[],accounts:[],snapshots:{},drafts:{}};
+}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.categories&&s.snapshots) return s;}catch(e){}
+  return defaultState();
+}
+let S=load();
+let UI=Object.assign({tab:'dashboard',asOf:null,cmp:'mom',year:null,short:false,gridMode:'year',gridDim:'account',allocDim:'cat',perfDim:'cat',entryMonth:null},
+  (()=>{try{return JSON.parse(localStorage.getItem(UIKEY))||{}}catch(e){return {}}})());
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert('Could not save to browser storage: '+e.message);}}
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify(UI));}catch(e){}}
+
+/* ---------- lookups ---------- */
+const inst=id=>S.institutions.find(i=>i.id===id);
+const cat=id=>S.categories.find(c=>c.id===id);
+const accById=id=>S.accounts.find(a=>a.id===id);
+const accGroup=a=>(cat(a.catId)||{}).group;
+function accLabel(a){return ((inst(a.instId)||{}).name||'?')+' · '+((cat(a.catId)||{}).name||'?');}
+
+/* ---------- months ---------- */
+const mk=(y,m)=>y+'-'+pad(m);
+function addM(k,n){const[y,m]=k.split('-').map(Number);const t=y*12+(m-1)+n;return mk(Math.floor(t/12),t%12+1);}
+function mLabel(k,long){if(!k)return'—';const[y,m]=k.split('-').map(Number);return MONTHS[m-1]+(long?' '+y:" '"+String(y).slice(2));}
+function curMonth(){const d=new Date();return mk(d.getFullYear(),d.getMonth()+1);}
+const savedMonths=()=>Object.keys(S.snapshots).sort();
+const yearMonths=y=>MONTHS.map((_,i)=>mk(y,i+1));
+const trailing12=end=>Array.from({length:12},(_,i)=>addM(end,i-11));
+
+/* ---------- formatting (INR) ---------- */
+const nfIN=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+function shortINR(v){
+  const a=Math.abs(v),s=v<0?'−':'';
+  const trim=x=>x.replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1');
+  if(a>=1e7) return s+trim((a/1e7).toFixed(2))+'Cr';
+  if(a>=1e5) return s+trim((a/1e5).toFixed(2))+'L';
+  if(a>=1e3) return s+trim((a/1e3).toFixed(1))+'K';
+  return s+nfIN.format(a);
+}
+function num(v){ if(v==null||isNaN(v)) return '—'; return UI.short?shortINR(v):(v<0?'−':'')+nfIN.format(Math.abs(Math.round(v))); }
+function money(v){ if(v==null||isNaN(v)) return '—'; return (v<0?'−₹':'₹')+num(Math.abs(v)); }
+function smoney(v){ if(v==null||isNaN(v)) return '—'; return (v>0?'+':v<0?'−':'')+'₹'+num(Math.abs(v)); }
+function axisINR(v){ return v===0?'0':'₹'+shortINR(v); }
+function pctFmt(p,dp=1){ if(p==null||!isFinite(p)) return 'n/a'; const x=p*100; return (x>0.0001?'+':x<-0.0001?'−':'')+Math.abs(x).toFixed(dp)+'%'; }
+function cls(d){ return d==null?'muted':d>0.0001?'up':d<-0.0001?'down':'flat'; }
+function arrow(d){ return d==null?'':d>0.0001?'▲':d<-0.0001?'▼':'–'; }
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+const attr=esc;
+function parseNum(s){ if(s==null) return null; s=String(s).replace(/[^0-9.\-]/g,''); if(s===''||s==='-'||s==='.') return null; const n=Number(s); return isFinite(n)?n:null; }
+
+/* ---------- aggregation (saved snapshots only) ---------- */
+function snapVals(m){const s=S.snapshots[m];return s?s.values:null;}
+function dimKey(a,dim){return dim==='account'?a.id:dim==='inst'?a.instId:dim==='cat'?a.catId:accGroup(a);}
+const _aggCache=new Map();
+function aggregate(m,dim){
+  const ck=m+'|'+dim; if(_aggCache.has(ck)) return _aggCache.get(ck);
+  const v=snapVals(m); let out=null;
+  if(v){ out={}; for(const a of S.accounts){const x=v[a.id]; if(x==null||x==='')continue; const k=dimKey(a,dim); out[k]=(out[k]||0)+Number(x);} }
+  _aggCache.set(ck,out); return out;
+}
+function total(m){ const v=snapVals(m); if(!v) return null; let t=0; for(const a of S.accounts){const x=v[a.id]; if(x!=null&&x!=='') t+=Number(x);} return t; }
+function rowVal(m,dim,key){ const g=aggregate(m,dim); if(!g) return null; return g[key]==null?null:g[key]; }
+function cmpMonth(m,cmp){ if(!m) return null; return cmp==='mom'?addM(m,-1):cmp==='qoq'?addM(m,-3):cmp==='yoy'?addM(m,-12):mk(+m.slice(0,4)-1,12); }
+function change(cur,prev){ const abs=(cur!=null&&prev!=null)?cur-prev:null; const pct=(abs!=null&&prev)?abs/Math.abs(prev):null; return {cur,prev,abs,pct}; }
+function rowDefs(dim){
+  const gi=g=>GROUPS.indexOf(g);
+  if(dim==='account') return S.accounts.map(a=>{const i=inst(a.instId)||{},c=cat(a.catId)||{};return {key:a.id,label:i.name||'?',sub:c.name||'?',group:c.group,active:a.active&&!i.archived&&!c.archived,instOrder:S.institutions.indexOf(i),catOrder:S.categories.indexOf(c)};})
+    .sort((x,y)=>x.instOrder-y.instOrder||gi(x.group)-gi(y.group)||x.catOrder-y.catOrder);
+  if(dim==='inst') return S.institutions.map(i=>({key:i.id,label:i.name,sub:i.kind,active:!i.archived}));
+  if(dim==='cat') return S.categories.slice().sort((a,b)=>gi(a.group)-gi(b.group)).map(c=>({key:c.id,label:c.name,sub:c.group,group:c.group,active:!c.archived}));
+  return GROUPS.map(g=>({key:g,label:g,group:g,active:true}));
+}
+const DIMS={account:'Line item',inst:'Institution',cat:'Investment type',group:'Asset group'};
+
+/* ---------- rendering root ---------- */
+function render(){
+  _aggCache.clear();
+  applyTheme();
+  const sm=savedMonths();
+  if(!UI.asOf||!S.snapshots[UI.asOf]) UI.asOf=sm[sm.length-1]||null;
+  if(!UI.year) UI.year=UI.asOf?+UI.asOf.slice(0,4):new Date().getFullYear();
+  if(!UI.entryMonth) UI.entryMonth=curMonth();
+  renderTabs(); renderFmt(); renderKPIs(); renderFilters();
+  ['dashboard','entry','grid','admin'].forEach(t=>$('#tab-'+t).hidden=UI.tab!==t);
+  ({dashboard:renderDashboard,entry:renderEntry,grid:renderGrid,admin:renderAdmin})[UI.tab]();
+  saveUI();
+}
+function setUI(k,v){UI[k]=v;render();}
+function applyTheme(){const t=S.settings.theme||'auto'; if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);}
+function renderTabs(){
+  const nd=Object.keys(S.drafts).length;
+  const tabs=[['dashboard','Dashboard'],['entry','Monthly Entry'+(nd?`<span class="badge" title="Unsaved drafts">${nd} draft</span>`:'')],['grid','12-Month Grid'],['admin','Admin']];
+  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button role="tab" aria-selected="${UI.tab===k}" onclick="setUI('tab','${k}')">${l}</button>`).join('');
+}
+function renderFmt(){
+  $('#fmtSeg').innerHTML=`<button aria-pressed="${!UI.short}" onclick="setUI('short',false)" data-tip="Full Indian grouping, e.g. ₹1,28,670">1,28,670</button><button aria-pressed="${UI.short}" onclick="setUI('short',true)" data-tip="Short form: K = thousand, L = lakh, Cr = crore, e.g. ₹1.29L">1.28L</button>`;
+}
+function seg(items,cur,key){ return `<span class="seg">`+items.map(([v,l,tip])=>`<button aria-pressed="${cur===v}" onclick="setUI('${key}','${v}')"${tip?` data-tip="${attr(tip)}"`:''}>${l}</button>`).join('')+`</span>`; }
+
+/* ---------- KPIs ---------- */
+function renderKPIs(){
+  const m=UI.asOf;
+  const el=$('#kpis');
+  if(!m){ el.innerHTML=kpi('Total wealth','—','No saved snapshot yet','','Sum of every line item in the latest saved month.'); return; }
+  const T=total(m);
+  const per=c=>{const p=cmpMonth(m,c);return Object.assign(change(T,total(p)),{p});};
+  const mom=per('mom'),qoq=per('qoq'),yoy=per('yoy'),ytd=per('ytd');
+  // CMGR over trailing 12 months
+  let cm=null,cmStart=null;
+  for(let i=12;i>=1;i--){const s=addM(m,-i); const v=total(s); if(v){cmStart=s; cm=Math.pow(T/v,1/i)-1; break;}}
+  const g=aggregate(m,'group')||{}; const liq=T?(g.Savings||0)/T:null;
+  // top mover by investment type for selected comparison
+  const pm=cmpMonth(m,UI.cmp); let best=null;
+  for(const c of S.categories){const ch=change(rowVal(m,'cat',c.id),rowVal(pm,'cat',c.id)); if(ch.pct!=null&&(!best||ch.pct>best.pct)) best=Object.assign(ch,{name:c.name});}
+  const dl=(ch,c)=>ch.pct==null?`<span class="muted">No snapshot for ${mLabel(ch.p)}</span>`:`<span class="${cls(ch.abs)}">${arrow(ch.abs)} ${smoney(ch.abs)}</span> <span class="muted">vs ${mLabel(ch.p)}</span>`;
+  const pv=ch=>`<span class="${cls(ch.pct)}">${pctFmt(ch.pct)}</span>`;
+  el.innerHTML=[
+    kpi('Total wealth',money(T),`<span class="muted">as of ${mLabel(m,1)}</span>`,'','Sum of every line item in the selected “As of” month snapshot.'),
+    kpi('MoM change',pv(mom),dl(mom),UI.cmp==='mom','(This month − last month) ÷ last month.'),
+    kpi('QoQ change',pv(qoq),dl(qoq),UI.cmp==='qoq','(This month − same month 3 months ago) ÷ value 3 months ago.'),
+    kpi('YoY change',pv(yoy),dl(yoy),UI.cmp==='yoy','(This month − same month last year) ÷ value 12 months ago.'),
+    kpi('YTD change',pv(ytd),dl(ytd),UI.cmp==='ytd','(This month − December of previous year) ÷ December value.'),
+    kpi('Avg monthly growth',cm==null?'—':`<span class="${cls(cm)}">${pctFmt(cm,2)}</span>`,cm==null?'<span class="muted">Need an earlier month</span>':`<span class="muted">compounded since ${mLabel(cmStart)}</span>`,'','Compound monthly growth rate: (Now ÷ Start)^(1 ÷ months) − 1, using the earliest snapshot within the last 12 months.'),
+    kpi('Liquid savings share',liq==null?'—':(liq*100).toFixed(1)+'%',`<span class="muted">${money(g.Savings||0)} in Savings group</span>`,'','Savings-group total ÷ total wealth. A rough measure of how much is readily accessible.'),
+    kpi(`Top mover (${CMP[UI.cmp].lbl})`,best?`<span style="font-size:16px" title="${esc(best.name)}">${esc(best.name)}</span>`:'—',best?`<span class="${cls(best.pct)}">${arrow(best.pct)} ${pctFmt(best.pct)}</span> <span class="muted">${smoney(best.abs)}</span>`:'<span class="muted">Need comparison month</span>','','Investment type with the highest % change for the selected comparison (MoM / QoQ / YoY / YTD).')
+  ].join('');
+}
+function kpi(l,v,d,active,tip){return `<div class="kpi${active?' active':''}" data-tip="${attr('<b>'+l+'</b><br>'+tip)}"><div class="l"><span>${l}</span><span class="i">ⓘ</span></div><div class="v">${v}</div><div class="d">${d}</div></div>`;}
+
+/* ---------- filters ---------- */
+function renderFilters(){
+  const f=$('#filters');
+  if(UI.tab==='admin'||UI.tab==='entry'){ f.hidden=true; return; }
+  f.hidden=false;
+  const sm=savedMonths().slice().reverse();
+  const years=[...new Set(savedMonths().map(m=>+m.slice(0,4)).concat([new Date().getFullYear(),UI.year]))].sort((a,b)=>b-a);
+  f.innerHTML=`
+    <label>As of <select onchange="setUI('asOf',this.value)">${sm.length?sm.map(m=>`<option value="${m}"${m===UI.asOf?' selected':''}>${mLabel(m,1)}</option>`).join(''):'<option>No snapshots</option>'}</select></label>
+    <span class="lbl">Compare ${seg(Object.entries(CMP).map(([k,v])=>[k,v.lbl,v.long]),UI.cmp,'cmp')}</span>
+    <label>Calendar year <select onchange="setUI('year',+this.value)">${years.map(y=>`<option${y===UI.year?' selected':''}>${y}</option>`).join('')}</select></label>
+    <span class="spacer"></span>
+    <span class="small muted">Charts &amp; KPIs use <b>saved</b> snapshots only</span>`;
+}
+
+/* ---------- Dashboard ---------- */
+function renderDashboard(){
+  const el=$('#tab-dashboard');
+  if(!savedMonths().length){
+    el.innerHTML=`<div class="card"><div class="empty"><b>No data yet</b>Add your banks / brokers in <a href="#" onclick="setUI('tab','admin');return false">Admin</a>, then fill in month-end values in <a href="#" onclick="setUI('tab','entry');return false">Monthly Entry</a> and save a snapshot.<br><br><button class="btn" onclick="loadSample()">Load sample data to explore</button></div></div>`;
+    return;
+  }
+  const leg=`<div class="legend">${GROUPS.map(g=>`<span><i class="sw" style="background:${GVAR[g]}"></i>${g}</span>`).join('')}</div>`;
+  el.innerHTML=`
+  <div class="cards">
+    <div class="card"><div class="card-h"><div><h2>Calendar year ${UI.year} — wealth by asset group</h2><div class="sub">Month-end totals, stacked by Savings / Investments / Retirement. Hover a month for details.</div></div></div>${leg}<div class="chart" id="chStack"></div></div>
+    <div class="card"><div class="card-h"><div><h2>Allocation split</h2><div class="sub">As of ${mLabel(UI.asOf,1)}</div></div>${seg([['cat','Type'],['group','Group'],['inst','Institution']],UI.allocDim,'allocDim')}</div><div id="alloc"></div></div>
+  </div>
+  <div class="cards even">
+    <div class="card"><div class="card-h"><div><h2>${CMP[UI.cmp].lbl} growth % — ${UI.year}</h2><div class="sub">Each month's total vs ${UI.cmp==='mom'?'the previous month':UI.cmp==='qoq'?'3 months earlier':UI.cmp==='yoy'?'the same month last year':'December of the prior year'}. Switch with the Compare toggle above.</div></div></div><div class="chart" id="chGrowth"></div></div>
+    <div class="card"><div class="card-h"><div><h2>Individual performance (${CMP[UI.cmp].lbl})</h2><div class="sub">${mLabel(UI.asOf,1)} vs ${mLabel(cmpMonth(UI.asOf,UI.cmp),1)} · trend = last 12 months</div></div>${seg([['cat','Type'],['inst','Institution'],['group','Group'],['account','Line item']],UI.perfDim,'perfDim')}</div><div id="perf"></div></div>
+  </div>`;
+  drawStack(); drawAlloc(); drawGrowth(); drawPerf();
+}
+function niceStep(range,count){const raw=range/count;const p=Math.pow(10,Math.floor(Math.log10(raw)));const n=raw/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function ticks(min,max,count=4){if(max===min)max=min+1;const st=niceStep(max-min,count);const lo=Math.floor(min/st)*st,hi=Math.ceil(max/st)*st;const out=[];for(let v=lo;v<=hi+st/2;v+=st)out.push(+v.toFixed(10));return out;}
+function roundTop(x,y,w,h,r){r=Math.min(r,h,w/2);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`;}
+function roundBottom(x,y,w,h,r){r=Math.min(r,h,w/2);return `M${x},${y}H${x+w}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x+r}Q${x},${y+h} ${x},${y+h-r}Z`;}
+const T_AX='style="fill:var(--ink-2);font-size:11px"';
+
+function drawStack(){
+  const el=$('#chStack'); const W=Math.max(320,el.clientWidth), H=290, M={t:22,r:8,b:26,l:58};
+  const months=yearMonths(UI.year);
+  const data=months.map(k=>({k,agg:aggregate(k,'group'),tot:total(k)}));
+  const max=Math.max(0,...data.map(d=>d.tot||0));
+  if(!max){el.innerHTML=`<div class="empty"><b>No saved snapshots in ${UI.year}</b>Pick another calendar year above.</div>`;return;}
+  const tk=ticks(0,max),top=tk[tk.length-1],iw=W-M.l-M.r,ih=H-M.t-M.b,bw=iw/12,barW=Math.min(46,bw*.6);
+  const y=v=>M.t+ih-(v/top)*ih;
+  let s=`<svg width="${W}" height="${H}" role="img" aria-label="Stacked monthly wealth by group for ${UI.year}">`;
+  tk.forEach(t=>{s+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:${t===0?'var(--axis)':'var(--grid)'}"/><text x="${M.l-8}" y="${y(t)+4}" text-anchor="end" ${T_AX}>${axisINR(t)}</text>`;});
+  let lastIdx=-1; data.forEach((d,i)=>{if(d.tot)lastIdx=i;});
+  data.forEach((d,i)=>{
+    const cx=M.l+bw*i+bw/2, x=cx-barW/2;
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" ${T_AX}>${MONTHS[i]}</text>`;
+    if(d.agg){
+      let acc=0; const segs=GROUPS.map(g=>({g,v:d.agg[g]||0})).filter(q=>q.v>0);
+      segs.forEach((q,j)=>{const y0=y(acc),y1=y(acc+q.v);acc+=q.v;let h=y0-y1-(j>0?2:0);if(h<1)h=1;
+        s+= j===segs.length-1?`<path d="${roundTop(x,y1,barW,h,4)}" style="fill:${GVAR[q.g]}"/>`:`<rect x="${x}" y="${y1}" width="${barW}" height="${h}" style="fill:${GVAR[q.g]}"/>`;});
+      if(i===lastIdx) s+=`<text x="${cx}" y="${y(d.tot)-7}" text-anchor="middle" style="fill:var(--ink);font-size:11px;font-weight:600">₹${shortINR(d.tot)}</text>`;
+      const p=change(d.tot,total(addM(d.k,-1)));
+      const tip=`<b>${mLabel(d.k,1)}</b><table>${GROUPS.map(g=>`<tr><td><i class="sw" style="background:${GVAR[g]}"></i> ${g}</td><td>${money(d.agg[g]||0)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${money(d.tot)}</b></td></tr><tr><td>MoM</td><td>${p.pct==null?'n/a':pctFmt(p.pct)+' ('+smoney(p.abs)+')'}</td></tr></table>`;
+      s+=`<rect x="${M.l+bw*i}" y="${M.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${attr(tip)}"/>`;
+    } else {
+      s+=`<rect x="${M.l+bw*i}" y="${M.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${attr('<b>'+mLabel(d.k,1)+'</b><br><span class=muted>No saved snapshot</span>')}"/>`;
+    }
+  });
+  el.innerHTML=s+'</svg>';
+}
+function drawGrowth(){
+  const el=$('#chGrowth'); const W=Math.max(300,el.clientWidth),H=250,M={t:16,r:8,b:26,l:48};
+  const months=yearMonths(UI.year);
+  const data=months.map(k=>{const p=cmpMonth(k,UI.cmp);return Object.assign(change(total(k),total(p)),{k,p});});
+  const vals=data.map(d=>d.pct).filter(v=>v!=null);
+  if(!vals.length){el.innerHTML=`<div class="empty"><b>Not enough history</b>${CMP[UI.cmp].long} needs a snapshot for the comparison month.</div>`;return;}
+  const tk=ticks(Math.min(0,...vals),Math.max(0,...vals)),lo=tk[0],hi=tk[tk.length-1];
+  const iw=W-M.l-M.r,ih=H-M.t-M.b,bw=iw/12,barW=Math.min(34,bw*.55);
+  const y=v=>M.t+ih-((v-lo)/(hi-lo))*ih;
+  let s=`<svg width="${W}" height="${H}" role="img" aria-label="${CMP[UI.cmp].long} growth by month">`;
+  tk.forEach(t=>{s+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:${Math.abs(t)<1e-12?'var(--axis)':'var(--grid)'}"/><text x="${M.l-8}" y="${y(t)+4}" text-anchor="end" ${T_AX}>${(t*100).toFixed(Math.abs(hi-lo)<0.05?1:0)}%</text>`;});
+  data.forEach((d,i)=>{
+    const cx=M.l+bw*i+bw/2,x=cx-barW/2;
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" ${T_AX}>${MONTHS[i]}</text>`;
+    let tip=`<b>${mLabel(d.k,1)}</b> vs ${mLabel(d.p,1)}<br>`;
+    if(d.pct!=null){
+      const y0=y(0),y1=y(d.pct),pos=d.pct>=0,h=Math.max(1,Math.abs(y1-y0));
+      s+= pos?`<path d="${roundTop(x,y1,barW,h,4)}" style="fill:var(--bar-up)"/>`:`<path d="${roundBottom(x,y0,barW,h,4)}" style="fill:var(--bar-down)"/>`;
+      tip+=`${arrow(d.pct)} ${pctFmt(d.pct,2)} · ${smoney(d.abs)}<br><span class=muted>${money(d.prev)} → ${money(d.cur)}</span>`;
+    } else tip+='<span class=muted>Missing snapshot for one of the months</span>';
+    s+=`<rect x="${M.l+bw*i}" y="${M.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${attr(tip)}"/>`;
+  });
+  el.innerHTML=s+'</svg>';
+}
+function drawAlloc(){
+  const el=$('#alloc'); const dim=UI.allocDim, m=UI.asOf, agg=aggregate(m,dim)||{}, T=total(m)||0;
+  const rows=rowDefs(dim).map(r=>Object.assign(r,{v:agg[r.key]||0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+  if(!rows.length){el.innerHTML='<div class="empty">No values</div>';return;}
+  const max=rows[0].v;
+  el.innerHTML=(dim!=='inst'?`<div class="legend">${GROUPS.map(g=>`<span><i class="sw" style="background:${GVAR[g]}"></i>${g}</span>`).join('')}</div>`:'')+rows.map(r=>{
+    const share=T?r.v/T:0;
+    const tip=`<b>${esc(r.label)}</b>${r.sub&&dim!=='group'?' <span class=muted>· '+esc(r.sub)+'</span>':''}<br>${money(r.v)} · ${(share*100).toFixed(1)}% of total`;
+    return `<div class="alloc-row" data-tip="${attr(tip)}"><span class="nm">${esc(r.label)}</span><span class="track"><span class="bar" style="display:block;width:${Math.max(1,r.v/max*100)}%;background:${dim==='inst'?'var(--s1)':GVAR[r.group]}"></span></span><span class="vv">${(share*100).toFixed(1)}% <span class="muted small">₹${shortINR(r.v)}</span></span></div>`;
+  }).join('');
+}
+function spark(vals){
+  const W=96,H=24; const pts=vals.map((v,i)=>v==null?null:[i,v]).filter(Boolean); if(pts.length<2) return '<span class="muted small">—</span>';
+  const mn=Math.min(...pts.map(p=>p[1])),mx=Math.max(...pts.map(p=>p[1])),r=mx-mn||1;
+  const X=i=>2+i*(W-4)/(vals.length-1),Y=v=>H-3-(v-mn)/r*(H-6);
+  const d=pts.map((p,j)=>(j?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('');const l=pts[pts.length-1];
+  return `<svg width="${W}" height="${H}" aria-hidden="true"><path d="${d}" fill="none" style="stroke:var(--accent);stroke-width:1.6" stroke-linejoin="round"/><circle cx="${X(l[0])}" cy="${Y(l[1])}" r="2.6" style="fill:var(--accent)"/></svg>`;
+}
+function drawPerf(){
+  const el=$('#perf'),dim=UI.perfDim,m=UI.asOf,p=cmpMonth(m,UI.cmp),T=total(m)||0,tr=trailing12(m);
+  const rows=rowDefs(dim).map(r=>Object.assign(r,change(rowVal(m,dim,r.key),rowVal(p,dim,r.key)))).filter(r=>r.cur!=null||r.prev!=null).sort((a,b)=>(b.cur||0)-(a.cur||0));
+  if(!rows.length){el.innerHTML='<div class="empty">No values</div>';return;}
+  el.innerHTML=`<div class="tw" style="max-height:360px"><table class="t"><thead><tr><th>${DIMS[dim]}</th><th class="num">${mLabel(m)}</th><th class="num">Δ ${CMP[UI.cmp].lbl}</th><th class="num">Δ %</th><th class="num">Share</th><th>12-mo trend</th></tr></thead><tbody>`+
+  rows.map(r=>{const lbl=dim==='account'?esc(r.label)+' <span class="muted">· '+esc(r.sub)+'</span>':esc(r.label);
+    return `<tr><td>${r.group?`<i class="sw" style="background:${GVAR[r.group]};margin-right:6px"></i>`:''}${lbl}</td><td class="num">${num(r.cur)}</td><td class="num ${cls(r.abs)}">${r.abs==null?'—':smoney(r.abs)}</td><td class="num ${cls(r.pct)}">${r.pct==null?'<span class="muted">n/a</span>':arrow(r.pct)+' '+pctFmt(r.pct)}</td><td class="num">${T&&r.cur?(r.cur/T*100).toFixed(1)+'%':'—'}</td><td data-tip="${attr('<b>'+esc(r.label)+'</b><br>'+tr.map(k=>mLabel(k)+': '+money(rowVal(k,dim,r.key))).join('<br>'))}">${spark(tr.map(k=>rowVal(k,dim,r.key)))}</td></tr>`;}).join('')+
+  `</tbody></table></div>`;
+}
+
+/* ---------- 12-Month Grid ---------- */
+function gridMonths(){ return UI.gridMode==='year'?yearMonths(UI.year):trailing12(UI.asOf||curMonth()); }
+function valCell(cur,prev,m,pm,extra=''){
+  if(cur==null) return `<td class="empty-c${extra}">·</td>`;
+  let tip,ind='';
+  if(prev==null){ tip=`<b>${mLabel(m,1)}</b>: ${money(cur)}<br><span class=muted>No value for ${mLabel(pm,1)} to compare</span>`; }
+  else { const c=change(cur,prev); ind=`<span class="ind ${cls(c.abs)}">${arrow(c.abs)}</span>`;
+    tip=`<b>${mLabel(m,1)}</b> vs ${mLabel(pm,1)}<br>${arrow(c.abs)} ${c.pct==null?'n/a':pctFmt(c.pct,2)} · ${smoney(c.abs)}<br><span class=muted>${money(prev)} → ${money(cur)}</span>`; }
+  return `<td class="num${extra}" data-tip="${attr(tip)}">${num(cur)}${ind}</td>`;
+}
+function renderGrid(){
+  const el=$('#tab-grid'),dim=UI.gridDim,months=gridMonths(),prev0=addM(months[0],-1);
+  const two=dim==='account'||dim==='inst'||dim==='cat';
+  const colHead=dim==='account'?['Institution','Type']:dim==='inst'?['Institution','Kind']:dim==='cat'?['Investment type','Group']:['Asset group'];
+  const ncol=colHead.length;
+  const anyData=r=>months.some(k=>rowVal(k,dim,r.key)!=null);
+  const rows=rowDefs(dim).filter(r=>r.active||anyData(r));
+  const tots=months.map(total), prevTot=[total(prev0)].concat(tots.slice(0,-1));
+  const pmOf=i=>i?months[i-1]:prev0;
+  const lead=(a,b,c='')=>`<td class="sticky${c}"${ncol===2&&b===undefined?' colspan="2"':''}>${a}</td>`+(ncol===2&&b!==undefined?`<td>${b}</td>`:'');
+  let h=`<div class="card"><div class="card-h"><div><h2>12-month grid</h2><div class="sub">All values in ₹${UI.short?' (short form)':''}. <span class="ind up">▲</span> up · <span class="ind down">▼</span> down · <span class="ind flat">–</span> no change vs previous month. Hover any number for the % change.</div></div>
+    <div class="row">${seg([['year',`Calendar ${UI.year}`],['trailing','Last 12 months']],UI.gridMode,'gridMode')}<span class="lbl">Rows ${seg(Object.entries(DIMS).map(([k,v])=>[k,v]),dim,'gridDim')}</span><button class="btn" onclick="exportExcel()">⬇ Export this view</button></div></div>`;
+  h+=`<div class="tw tall"><table class="t"><thead><tr>${colHead.map((c,i)=>`<th class="${i?'':'sticky'}">${c}</th>`).join('')}${months.map(k=>`<th class="num${S.snapshots[k]?'':' nosnap'}" ${S.snapshots[k]?'':'data-tip="No saved snapshot"'}>${mLabel(k)}</th>`).join('')}</tr></thead><tbody>`;
+  // aggregated rows at the top
+  h+=`<tr class="agg">${lead('Total wealth')}${months.map((k,i)=>valCell(tots[i],prevTot[i],k,pmOf(i))).join('')}</tr>`;
+  h+=`<tr class="agg2${dim==='group'?' agg-last':''}">${lead('MoM change %')}${months.map((k,i)=>{const c=change(tots[i],prevTot[i]); return c.pct==null?`<td class="empty-c">·</td>`:`<td class="num ${cls(c.pct)}" data-tip="${attr(`<b>${mLabel(k,1)}</b> vs ${mLabel(pmOf(i),1)}<br>${smoney(c.abs)}`)}">${arrow(c.pct)} ${pctFmt(c.pct)}</td>`;}).join('')}</tr>`;
+  if(dim!=='group') GROUPS.forEach((g,gi)=>{
+    const gv=months.map(k=>rowVal(k,'group',g)); const pg=[rowVal(prev0,'group',g)].concat(gv.slice(0,-1));
+    h+=`<tr class="agg2${gi===2?' agg-last':''}">${lead(`<span class="gchip"><i class="sw" style="background:${GVAR[g]}"></i>${g}</span>`)}${months.map((k,i)=>valCell(gv[i],pg[i],k,pmOf(i))).join('')}</tr>`;
+  });
+  if(!rows.length) h+=`<tr><td colspan="${ncol+12}"><div class="empty">No line items yet. Add institutions in Admin.</div></td></tr>`;
+  let lastLbl=null;
+  rows.forEach(r=>{
+    const vals=months.map(k=>rowVal(k,dim,r.key)),pv=[rowVal(prev0,dim,r.key)].concat(vals.slice(0,-1));
+    const first=dim==='account'?(r.label===lastLbl?'':esc(r.label)):`${r.group?`<i class="sw" style="background:${GVAR[r.group]};margin-right:6px"></i>`:''}${esc(r.label)}`;
+    lastLbl=r.label;
+    const second=dim==='account'?`<i class="sw" style="background:${GVAR[r.group]};margin-right:6px"></i>${esc(r.sub)}`:esc(r.sub||'');
+    h+=`<tr class="${r.active?'':'inactive'}" ${r.active?'':'data-tip="Archived / inactive — kept for history"'}><td class="sticky">${first}</td>${two?`<td>${second}</td>`:''}${months.map((k,i)=>valCell(vals[i],pv[i],k,pmOf(i))).join('')}</tr>`;
+  });
+  h+=`</tbody></table></div><div class="note">Months in <i>grey italics</i> have no saved snapshot. Aggregated rows (Total, MoM %, group subtotals) are pinned at the top.</div></div>`;
+  el.innerHTML=h;
+}
+
+/* ---------- Monthly Entry ---------- */
+function entryAccounts(m){
+  const snap=S.snapshots[m]||{values:{}},dr=S.drafts[m]||{values:{}};
+  return rowDefs('account').filter(r=>r.active||snap.values[r.key]!=null||dr.values[r.key]!=null);
+}
+function entryVals(m){return (S.drafts[m]||S.snapshots[m]||{values:{}}).values;}
+function prevSaved(m){const sm=savedMonths().filter(k=>k<m);return sm[sm.length-1]||null;}
+function ensureDraft(m){ if(!S.drafts[m]){const b=S.snapshots[m];S.drafts[m]={values:Object.assign({},b?b.values:{}),note:b?(b.note||''):''};} return S.drafts[m]; }
+function renderEntry(){
+  const el=$('#tab-entry'),m=UI.entryMonth,rows=entryAccounts(m),vals=entryVals(m),pm=prevSaved(m),pv=pm?S.snapshots[pm].values:{};
+  const hasDraft=!!S.drafts[m],hasSnap=!!S.snapshots[m];
+  let h=`<div class="cards"><div class="card"><div class="card-h"><div><h2>Month-end entry</h2><div class="sub">Type each balance as of the last day of the month, then <b>Save snapshot</b>. Drafts are kept automatically.</div></div>
+    <div class="row"><label class="lbl">Month <input type="month" value="${m}" onchange="if(this.value)setUI('entryMonth',this.value)"></label>
+    <button class="btn sm" onclick="setUI('entryMonth',addM(UI.entryMonth,-1))" title="Previous month">◀</button><button class="btn sm" onclick="setUI('entryMonth',addM(UI.entryMonth,1))" title="Next month">▶</button></div></div>`;
+  if(!rows.length){
+    h+=`<div class="empty"><b>No line items yet</b>Go to <a href="#" onclick="setUI('tab','admin');return false">Admin</a> to add where your money is held (bank, broker…) and tick the types held there.</div></div>`;
+  } else {
+    h+=`<div class="summary-bar" id="entrySummary"></div>`;
+    h+=`<div class="tw"><table class="t"><thead><tr><th>Institution</th><th>Type</th><th class="num">${pm?mLabel(pm,1)+' (saved)':'Previous'}</th><th class="num">${mLabel(m,1)} (₹)</th><th class="num">Change</th></tr></thead><tbody>`;
+    let last=null;
+    rows.forEach(r=>{
+      if(r.label!==last){h+=`<tr class="grp"><td colspan="5">${esc(r.label)}</td></tr>`;last=r.label;}
+      const v=vals[r.key];
+      h+=`<tr class="${r.active?'':'inactive'}"><td></td><td><i class="sw" style="background:${GVAR[r.group]};margin-right:6px"></i>${esc(r.sub)}${r.active?'':' <span class="pill">inactive</span>'}</td><td class="num muted">${pv[r.key]==null?'—':num(pv[r.key])}</td>
+        <td class="num"><input class="entry-in" type="text" inputmode="decimal" data-acc="${r.key}" value="${v==null?'':nfIN.format(v)}" placeholder="—" oninput="onEntryInput(this)" onfocus="this.value=this.value.replace(/,/g,'');this.select()" onblur="var n=parseNum(this.value);this.value=n==null?'':nfIN.format(n)" onkeydown="entryKey(event,this)"></td>
+        <td class="num" id="chg-${r.key}">${chgCell(v,pv[r.key])}</td></tr>`;
+    });
+    h+=`</tbody></table></div>
+      <div class="row" style="margin-top:12px"><label class="lbl" style="flex:1">Note <input type="text" style="flex:1" id="entryNote" value="${esc((S.drafts[m]||S.snapshots[m]||{}).note||'')}" placeholder="Optional — e.g. bonus received, FD matured" oninput="ensureDraft(UI.entryMonth).note=this.value;persist();updateEntrySummary()"></label></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" onclick="saveSnapshot()">💾 ${hasSnap?'Update snapshot':'Save snapshot'} for ${mLabel(m,1)}</button>
+        <button class="btn" onclick="copyPrev()" ${pm?'':'disabled'}>Copy values from ${pm?mLabel(pm,1):'previous'}</button>
+        ${hasDraft?`<button class="btn" onclick="discardDraft()">Discard draft</button>`:''}
+        <span class="spacer"></span><span class="small muted">Tip: press Enter to jump to the next field.</span>
+      </div></div>`;
+  }
+  // snapshot history
+  const sm=savedMonths().slice().reverse();
+  h+=`<div class="card"><div class="card-h"><div><h2>Saved snapshots</h2><div class="sub">${sm.length} month${sm.length===1?'':'s'} on record — previous months are never overwritten unless you update that month.</div></div></div>`;
+  h+=sm.length?`<div class="tw" style="max-height:560px"><table class="t"><thead><tr><th>Month</th><th class="num">Total</th><th class="num">MoM</th><th></th></tr></thead><tbody>${sm.map(k=>{const c=change(total(k),total(addM(k,-1)));const sn=S.snapshots[k];return `<tr${k===m?' style="font-weight:600"':''}><td data-tip="${attr('Saved '+new Date(sn.savedAt).toLocaleString()+(sn.note?'<br>Note: '+esc(sn.note):''))}">${mLabel(k,1)}${S.drafts[k]?' <span class="pill warn">draft</span>':''}</td><td class="num">${num(c.cur)}</td><td class="num ${cls(c.pct)}">${c.pct==null?'<span class="muted">—</span>':arrow(c.pct)+' '+pctFmt(c.pct)}</td><td class="num"><button class="btn sm" onclick="setUI('entryMonth','${k}')">Open</button> <button class="btn sm danger" onclick="deleteSnapshot('${k}')" title="Delete snapshot">✕</button></td></tr>`;}).join('')}</tbody></table></div>`:'<div class="empty">Nothing saved yet.</div>';
+  const otherDrafts=Object.keys(S.drafts).filter(k=>k!==m).sort();
+  if(otherDrafts.length) h+=`<div class="note">Unsaved drafts: ${otherDrafts.map(k=>`<a href="#" onclick="setUI('entryMonth','${k}');return false">${mLabel(k,1)}</a>`).join(', ')}</div>`;
+  h+=`</div></div>`;
+  el.innerHTML=h;
+  if(rows.length) updateEntrySummary();
+}
+function chgCell(v,p){ if(v==null||p==null) return '<span class="muted">—</span>'; const c=change(v,p); return `<span data-tip="${attr(smoney(c.abs)+' ('+pctFmt(c.pct,2)+')')}" class="${cls(c.abs)} small">${arrow(c.abs)} ${c.pct==null?'':pctFmt(c.pct)}</span>`; }
+function onEntryInput(inp){
+  const m=UI.entryMonth,d=ensureDraft(m),k=inp.dataset.acc,v=parseNum(inp.value);
+  if(v==null) delete d.values[k]; else d.values[k]=v;
+  persist();
+  const pm=prevSaved(m); const p=pm?S.snapshots[pm].values[k]:null;
+  const c=document.getElementById('chg-'+k); if(c) c.innerHTML=chgCell(v,p);
+  inp.classList.add('changed');
+  updateEntrySummary(); renderTabs();
+}
+function entryKey(e,inp){ if(e.key==='Enter'){e.preventDefault();const all=[...document.querySelectorAll('.entry-in')];const n=all[all.indexOf(inp)+1];if(n)n.focus();else inp.blur();} }
+function updateEntrySummary(){
+  const el=$('#entrySummary'); if(!el) return;
+  const m=UI.entryMonth,vals=entryVals(m),pm=prevSaved(m);
+  let t=0,n=0; for(const a of S.accounts){const v=vals[a.id]; if(v!=null){t+=Number(v);n++;}}
+  const pt=pm?total(pm):null,c=change(n?t:null,pt);
+  const status=S.drafts[m]?'<span class="pill warn">Unsaved draft</span>':S.snapshots[m]?`<span class="pill ok">Saved ${new Date(S.snapshots[m].savedAt).toLocaleDateString()}</span>`:'<span class="pill">Not started</span>';
+  el.innerHTML=`<div><div class="small muted">${mLabel(m,1)} total</div><div class="big">${money(n?t:null)}</div></div>
+    <div><div class="small muted">vs ${pm?mLabel(pm,1):'previous'}</div><div class="${cls(c.abs)}" style="font-weight:600">${c.abs==null?'—':arrow(c.abs)+' '+smoney(c.abs)+' ('+pctFmt(c.pct)+')'}</div></div>
+    <div><div class="small muted">Fields filled</div><div style="font-weight:600">${n} / ${entryAccounts(m).length}</div></div>
+    <span class="spacer"></span>${status}`;
+}
+function copyPrev(){
+  const m=UI.entryMonth,pm=prevSaved(m); if(!pm) return;
+  const d=ensureDraft(m),pv=S.snapshots[pm].values;
+  const has=entryAccounts(m).some(r=>d.values[r.key]!=null);
+  if(has&&!confirm(`Overwrite the values already entered for ${mLabel(m,1)} with ${mLabel(pm,1)}'s values?`)) return;
+  entryAccounts(m).forEach(r=>{if(pv[r.key]!=null)d.values[r.key]=pv[r.key];});
+  persist(); render(); toast(`Copied ${mLabel(pm,1)} values — now update what changed`);
+}
+function saveSnapshot(){
+  const m=UI.entryMonth,src=S.drafts[m]||S.snapshots[m];
+  const vals={}; if(src) for(const k in src.values){const v=parseNum(src.values[k]); if(v!=null&&accById(k)) vals[k]=v;}
+  if(!Object.keys(vals).length){alert('Enter at least one value before saving.');return;}
+  if(S.snapshots[m]&&!S.drafts[m]){toast('No changes to save');return;}
+  if(S.snapshots[m]&&!confirm(`A snapshot for ${mLabel(m,1)} already exists. Replace it with the edited values?`)) return;
+  const noteEl=$('#entryNote');
+  S.snapshots[m]={values:vals,savedAt:new Date().toISOString(),note:noteEl?noteEl.value:(src.note||'')};
+  delete S.drafts[m]; persist();
+  if(!UI.asOf||m>UI.asOf) UI.asOf=m;
+  render(); toast(`Snapshot saved for ${mLabel(m,1)} · ${money(total(m))}`);
+}
+function discardDraft(){ const m=UI.entryMonth; if(!confirm(`Discard unsaved edits for ${mLabel(m,1)}?`)) return; delete S.drafts[m]; persist(); render(); }
+function deleteSnapshot(k){ if(!confirm(`Permanently delete the saved snapshot for ${mLabel(k,1)}? This cannot be undone (export a backup first if unsure).`)) return; delete S.snapshots[k]; persist(); if(UI.asOf===k) UI.asOf=null; render(); toast('Snapshot deleted'); }
+
+/* ---------- Admin ---------- */
+function accHasData(id){ for(const k in S.snapshots) if(S.snapshots[k].values[id]!=null) return true; for(const k in S.drafts) if(S.drafts[k].values[id]!=null) return true; return false; }
+function renderAdmin(){
+  const cats=S.categories.filter(c=>!c.archived).sort((a,b)=>GROUPS.indexOf(a.group)-GROUPS.indexOf(b.group));
+  const insts=S.institutions;
+  let h=`<div class="cards one"><div class="card"><div class="card-h"><div><h2>Where your money is held</h2><div class="sub">Add each bank, broker, fund house or employer, then tick the types held there. Each tick becomes one row in Monthly Entry.</div></div></div>`;
+  h+=`<div class="row" style="margin-bottom:12px"><input type="text" id="newInst" placeholder="e.g. HDFC Bank, Zerodha, Employer PF" style="min-width:260px" onkeydown="if(event.key==='Enter')addInst()"><select id="newKind">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select><button class="btn primary" onclick="addInst()">+ Add institution</button></div>`;
+  if(!insts.length) h+=`<div class="empty"><b>No institutions yet</b>Add one above, or <a href="#" onclick="loadSample();return false">load sample data</a> to see how it works.</div>`;
+  else{
+    h+=`<div class="tw"><table class="t matrix"><thead><tr><th class="sticky">Institution</th><th>Kind</th>${cats.map(c=>`<th class="rot"><i class="sw" style="background:${GVAR[c.group]}"></i><br>${esc(c.name)}</th>`).join('')}<th></th></tr></thead><tbody>`;
+    insts.forEach(i=>{
+      h+=`<tr class="${i.archived?'inactive':''}"><td class="sticky"><input type="text" value="${esc(i.name)}" onchange="renameInst('${i.id}',this.value)" ${i.archived?'disabled':''}></td><td><select onchange="setKind('${i.id}',this.value)" ${i.archived?'disabled':''}>${KINDS.map(k=>`<option${k===i.kind?' selected':''}>${k}</option>`).join('')}</select></td>`;
+      cats.forEach(c=>{const a=S.accounts.find(x=>x.instId===i.id&&x.catId===c.id);const on=a&&a.active;
+        h+=`<td class="cb"><input type="checkbox" ${on?'checked':''} ${i.archived?'disabled':''} onchange="toggleAcc('${i.id}','${c.id}',this.checked)" aria-label="${esc(i.name)} – ${esc(c.name)}" ${a&&!a.active?'data-tip="Previously held — history kept. Tick to re-activate."':''}>${a&&!a.active?'<span class="muted small">*</span>':''}</td>`;});
+      h+=`<td>${i.archived?`<button class="btn sm" onclick="restoreInst('${i.id}')">Restore</button>`:`<button class="btn sm danger" onclick="removeInst('${i.id}')">Remove</button>`}</td></tr>`;
+    });
+    h+=`</tbody></table></div><div class="note">Unticking a type that has history keeps the old numbers (shown greyed in the grid). Removing an institution with history archives it instead of deleting. <span class="muted">*</span> = previously held.</div>`;
+  }
+  h+=`</div></div>`;
+
+  h+=`<div class="cards even"><div class="card"><div class="card-h"><div><h2>Investment / saving types</h2><div class="sub">Each type rolls up into one asset group: Savings, Investments or Retirement.</div></div></div>
+    <div class="row" style="margin-bottom:12px"><input type="text" id="newCat" placeholder="e.g. Crypto, ULIP, Real estate" onkeydown="if(event.key==='Enter')addCat()"><select id="newCatGroup">${GROUPS.map(g=>`<option>${g}</option>`).join('')}</select><button class="btn primary" onclick="addCat()">+ Add type</button></div>
+    <div class="tw"><table class="t"><thead><tr><th>Type</th><th>Asset group</th><th class="num">Line items</th><th></th></tr></thead><tbody>${S.categories.map(c=>{const n=S.accounts.filter(a=>a.catId===c.id).length;return `<tr class="${c.archived?'inactive':''}"><td><input type="text" value="${esc(c.name)}" onchange="renameCat('${c.id}',this.value)"></td><td><select onchange="setCatGroup('${c.id}',this.value)">${GROUPS.map(g=>`<option${g===c.group?' selected':''}>${g}</option>`).join('')}</select></td><td class="num">${n}</td><td>${c.archived?`<button class="btn sm" onclick="restoreCat('${c.id}')">Restore</button>`:`<button class="btn sm danger" onclick="removeCat('${c.id}')">Remove</button>`}</td></tr>`;}).join('')}</tbody></table></div></div>`;
+
+  h+=`<div class="card"><div class="card-h"><div><h2>Data &amp; settings</h2><div class="sub">Everything is stored in this browser (localStorage) on this computer. Export a backup regularly.</div></div></div>
+    <div class="callout">Clearing browser data, switching browsers, or opening this file from a different folder path can start a fresh, empty tracker. Use <b>Backup (JSON)</b> to keep a copy you can restore.</div>
+    <h3>Export</h3><div class="row"><button class="btn primary" onclick="exportExcel()">⬇ Export to Excel (.xls)</button><button class="btn" onclick="exportJSON()">⬇ Backup (JSON)</button></div>
+    <h3>Restore</h3><div class="row"><input type="file" accept=".json,application/json" onchange="importJSON(this)"></div>
+    <h3>Appearance</h3><div class="row"><span class="lbl">Theme ${['auto','light','dark'].map(t=>'').join('')}<span class="seg">${['auto','light','dark'].map(t=>`<button aria-pressed="${(S.settings.theme||'auto')===t}" onclick="S.settings.theme='${t}';persist();render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</span></span>
+      <span class="lbl">Numbers ${seg([[false,'1,28,670'],[true,'1.28L']].map(([v,l])=>[String(v),l]),String(UI.short),'shortStr')}</span></div>
+    <h3>Sample &amp; reset</h3><div class="row"><button class="btn" onclick="loadSample()">Load sample data</button><button class="btn danger" onclick="resetAll()">Reset everything</button></div>
+  </div></div>`;
+
+  h+=`<div class="cards one"><div class="card"><h2>KPI definitions &amp; how numbers are calculated</h2><div class="sub">All currency is Indian Rupees (₹). Short form: K = thousand (1,000), L = lakh (1,00,000), Cr = crore (1,00,00,000).</div>
+  <dl class="defs">
+    <dt>Line item</dt><dd>One institution × one type (e.g. <i>Horizon Bank · Fixed Deposit</i>). You enter its month-end balance in Monthly Entry.</dd>
+    <dt>Snapshot</dt><dd>The saved set of month-end balances for one calendar month. Only <b>saved</b> snapshots feed the KPIs, charts, grid and Excel export; unsaved edits stay as a draft. Saving a month never touches other months.</dd>
+    <dt>Total wealth</dt><dd><code>Σ all line-item balances</code> in the “As of” month. Blank fields are treated as “not entered”, not zero.</dd>
+    <dt>Asset group totals</dt><dd><code>Σ line items whose type belongs to the group</code> — Savings, Investments, Retirement. The group of each type is set in the table above.</dd>
+    <dt>MoM change</dt><dd><code>(Value<sub>month</sub> − Value<sub>month−1</sub>) ÷ Value<sub>month−1</sub></code>. Shown as % with the ₹ difference.</dd>
+    <dt>QoQ change</dt><dd><code>(Value<sub>month</sub> − Value<sub>month−3</sub>) ÷ Value<sub>month−3</sub></code> — compares with the same point one quarter earlier.</dd>
+    <dt>YoY change</dt><dd><code>(Value<sub>month</sub> − Value<sub>month−12</sub>) ÷ Value<sub>month−12</sub></code>.</dd>
+    <dt>YTD change</dt><dd><code>(Value<sub>month</sub> − Value<sub>Dec of prior year</sub>) ÷ Value<sub>Dec of prior year</sub></code>.</dd>
+    <dt>Avg monthly growth (CMGR)</dt><dd><code>(Value<sub>now</sub> ÷ Value<sub>start</sub>)<sup>1/n</sup> − 1</code>, where start is the earliest snapshot within the last 12 months and n the months between.</dd>
+    <dt>Liquid savings share</dt><dd><code>Savings group ÷ Total wealth</code>.</dd>
+    <dt>Top mover</dt><dd>The investment type with the highest % change for the selected comparison (MoM / QoQ / YoY / YTD). Types without a value in both months are skipped.</dd>
+    <dt>Allocation share</dt><dd><code>Item value ÷ Total wealth</code> for the “As of” month.</dd>
+    <dt>Grid arrows</dt><dd>Each number cell compares with the same row in the previous calendar month: <span class="ind up">▲</span> higher, <span class="ind down">▼</span> lower, <span class="ind flat">–</span> unchanged. No marker means there is nothing to compare with. Hover a cell to see the % and ₹ change.</dd>
+    <dt>“n/a”</dt><dd>The comparison month has no saved snapshot (or a zero base), so a % cannot be calculated.</dd>
+    <dt>Important: growth ≠ return</dt><dd>Changes include new money you put in or take out (deposits, SIPs, withdrawals), not just market performance. A rise can come from contributions as well as returns.</dd>
+  </dl></div></div>`;
+  $('#tab-admin').innerHTML=h;
+}
+// "shortStr" seg in admin maps to UI.short
+const _setUI=setUI; setUI=function(k,v){ if(k==='shortStr'){UI.short=(v==='true');render();return;} _setUI(k,v); };
+
+function addInst(){ const n=$('#newInst').value.trim(); if(!n){$('#newInst').focus();return;} if(S.institutions.some(i=>i.name.toLowerCase()===n.toLowerCase())){alert('That institution already exists.');return;} S.institutions.push({id:uid(),name:n,kind:$('#newKind').value,archived:false}); persist(); render(); toast(`Added ${n} — now tick what's held there`); }
+function renameInst(id,v){ v=v.trim(); if(!v) return render(); inst(id).name=v; persist(); toast('Renamed'); }
+function setKind(id,v){ inst(id).kind=v; persist(); }
+function toggleAcc(iid,cid,on){
+  let a=S.accounts.find(x=>x.instId===iid&&x.catId===cid);
+  if(on){ if(a) a.active=true; else S.accounts.push({id:uid(),instId:iid,catId:cid,active:true}); }
+  else if(a){ if(accHasData(a.id)) a.active=false; else S.accounts=S.accounts.filter(x=>x!==a); }
+  persist(); render();
+}
+function removeInst(id){
+  const i=inst(id),accs=S.accounts.filter(a=>a.instId===id),hist=accs.some(a=>accHasData(a.id));
+  if(hist){ if(!confirm(`${i.name} has saved history. It will be archived (hidden from entry, history kept). Continue?`)) return; i.archived=true; accs.forEach(a=>a.active=false); }
+  else { if(!confirm(`Remove ${i.name}?`)) return; S.institutions=S.institutions.filter(x=>x!==i); S.accounts=S.accounts.filter(a=>a.instId!==id); }
+  persist(); render();
+}
+function restoreInst(id){ inst(id).archived=false; persist(); render(); toast('Restored — re-tick the types you still hold'); }
+function addCat(){ const n=$('#newCat').value.trim(); if(!n) return; if(S.categories.some(c=>c.name.toLowerCase()===n.toLowerCase())){alert('That type already exists.');return;} S.categories.push({id:uid(),name:n,group:$('#newCatGroup').value,archived:false}); persist(); render(); }
+function renameCat(id,v){ v=v.trim(); if(!v) return render(); cat(id).name=v; persist(); render(); }
+function setCatGroup(id,g){ cat(id).group=g; persist(); render(); toast('Group changed — all charts updated'); }
+function removeCat(id){
+  const c=cat(id),accs=S.accounts.filter(a=>a.catId===id),hist=accs.some(a=>accHasData(a.id));
+  if(hist){ if(!confirm(`“${c.name}” has saved history. It will be archived (hidden, history kept). Continue?`)) return; c.archived=true; accs.forEach(a=>a.active=false); }
+  else { if(!confirm(`Remove “${c.name}”?`)) return; S.categories=S.categories.filter(x=>x!==c); S.accounts=S.accounts.filter(a=>a.catId!==id); }
+  persist(); render();
+}
+function restoreCat(id){ cat(id).archived=false; persist(); render(); }
+function hasData(){ return S.institutions.length||savedMonths().length; }
+function resetAll(){ if(!confirm('Delete ALL institutions, types and saved months from this browser? This cannot be undone. (Export a backup first.)')) return; S=defaultState(); persist(); UI.asOf=null; UI.year=null; render(); toast('Tracker reset'); }
+
+/* ---------- Sample data ---------- */
+function loadSample(){
+  if(hasData()&&!confirm('Replace ALL current data with sample data? Export a backup first if you want to keep it.')) return;
+  const st=defaultState(),C=n=>st.categories.find(c=>c.name===n).id;
+  let seed=20261;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  const defs=[['Horizon Bank','Bank',['Savings Account','Fixed Deposit']],['Metro Co-op Bank','Bank',['Savings Account','Recurring Deposit']],['Apex Securities','Broker',['Stocks','Bonds']],['Summit Mutual Funds','AMC / Fund house',['Mutual Funds','Gold']],['Employer Provident Fund','Employer',['EPF / Provident Fund']],['Post Office / Govt','Government',['PPF','NPS / Pension']]];
+  const base={'Savings Account':180000,'Fixed Deposit':500000,'Recurring Deposit':60000,'Stocks':350000,'Bonds':150000,'Mutual Funds':620000,'Gold':90000,'EPF / Provident Fund':820000,'PPF':410000,'NPS / Pension':260000};
+  const step={'Savings Account':(v)=>v*(1+(rnd()-.45)*.14),'Fixed Deposit':(v,m)=>v*1.0058+(m%6===0?50000:0),'Recurring Deposit':v=>v*1.005+5000,'Stocks':v=>v*(1+(rnd()-.42)*.09),'Bonds':v=>v*1.006,'Mutual Funds':v=>v*(1+(rnd()-.4)*.05)+10000,'Gold':v=>v*(1+(rnd()-.45)*.05),'EPF / Provident Fund':v=>v*1.007+9000,'PPF':(v,m)=>v*1.0059+(m===4?150000:0),'NPS / Pension':v=>v*1.008+5000};
+  const accs=[];
+  defs.forEach(([n,k,cs])=>{const i={id:uid(),name:n,kind:k,archived:false};st.institutions.push(i);cs.forEach(c=>{const a={id:uid(),instId:i.id,catId:C(c),active:true};st.accounts.push(a);accs.push([a,c,base[c]*(0.85+rnd()*.3)]);});});
+  let m='2025-11';
+  while(m<='2026-11'){const mo=+m.slice(5);const vals={};accs.forEach(x=>{x[2]=step[x[1]](x[2],mo);vals[x[0].id]=Math.round(x[2]);});st.snapshots[m]={values:vals,savedAt:new Date().toISOString(),note:'Sample data'};m=addM(m,1);}
+  st.settings=S.settings; S=st; persist(); UI.asOf=null; UI.year=null; UI.tab='dashboard'; render(); toast('Sample data loaded (Nov 2025 – Nov 2026)');
+}
+
+/* ---------- Export / import ---------- */
+function exportJSON(){ download(`wealth-tracker-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(S,null,2),'application/json'); toast('Backup downloaded'); }
+function importJSON(inp){
+  const f=inp.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result); if(!d.categories||!d.snapshots||!d.accounts) throw new Error('Not a Wealth Tracker backup');
+    if(!confirm(`Restore backup with ${Object.keys(d.snapshots).length} saved months? This replaces the current data.`)) {inp.value='';return;}
+    d.drafts=d.drafts||{}; d.settings=d.settings||{theme:'auto'}; S=d; persist(); UI.asOf=null; UI.year=null; render(); toast('Backup restored');}
+    catch(e){alert('Could not restore: '+e.message);} inp.value='';};
+  r.readAsText(f);
+}
+function download(name,content,type){ const b=new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+function exportExcel(){
+  _aggCache.clear();
+  if(!savedMonths().length){alert('Nothing to export yet — save at least one monthly snapshot.');return;}
+  const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const c=(v,st)=>{const sa=st?` ss:StyleID="${st}"`:'';if(v==null||v===''||(typeof v==='number'&&!isFinite(v)))return `<Cell${sa}/>`;const n=typeof v==='number';return `<Cell${sa}><Data ss:Type="${n?'Number':'String'}">${n?v:X(v)}</Data></Cell>`;};
+  const R=cells=>'<Row>'+cells.join('')+'</Row>';
+  const sheet=(name,rows,widths,freeze)=>`<Worksheet ss:Name="${X(name).slice(0,31)}"><Table>${widths.map(w=>`<Column ss:Width="${w}"/>`).join('')}${rows.join('')}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">${freeze?`<FreezePanes/><FrozenNoSplit/><SplitHorizontal>${freeze}</SplitHorizontal><TopRowBottomPane>${freeze}</TopRowBottomPane><ActivePane>2</ActivePane>`:''}</WorksheetOptions></Worksheet>`;
+  const INR='&quot;₹&quot;#,##,##0';
+  // Sheet 1: current grid view
+  const dim=UI.gridDim,months=gridMonths(),prev0=addM(months[0],-1);
+  const two=dim!=='group'; const hd=dim==='account'?['Institution','Type']:dim==='inst'?['Institution','Kind']:dim==='cat'?['Investment type','Group']:['Asset group'];
+  const pad2=two?[c('')]:[];
+  const g=[R([c(`Wealth Tracker — ${UI.gridMode==='year'?'Calendar '+UI.year:'Last 12 months to '+mLabel(UI.asOf,1)} — rows by ${DIMS[dim]} (₹)`,'title')])];
+  g.push(R(hd.map(x=>c(x,'h')).concat(months.map(k=>c(mLabel(k,1)+(S.snapshots[k]?'':' (no data)'),'h')))));
+  const tots=months.map(total),ptot=[total(prev0)].concat(tots.slice(0,-1));
+  g.push(R([c('Total wealth','tb')].concat(pad2.map(()=>c('','tb'))).concat(tots.map(v=>c(v,'tn')))));
+  g.push(R([c('MoM change %','b')].concat(pad2).concat(tots.map((v,i)=>c(change(v,ptot[i]).pct,'p')))));
+  if(dim!=='group') GROUPS.forEach(gr=>g.push(R([c(gr,'b')].concat(pad2).concat(months.map(k=>c(rowVal(k,'group',gr),'n'))))));
+  g.push(R([c('')]));
+  rowDefs(dim).filter(r=>r.active||months.some(k=>rowVal(k,dim,r.key)!=null)).forEach(r=>g.push(R([c(r.label)].concat(two?[c(r.sub||'')]:[]).concat(months.map(k=>c(rowVal(k,dim,r.key),'n'))))));
+  // Sheet 2: monthly summary
+  const sm=savedMonths();
+  const s2=[R(['Month','Savings','Investments','Retirement','Total','MoM %','QoQ %','YoY %','YTD %','Note'].map(x=>c(x,'h')))];
+  sm.forEach(k=>{const ag=aggregate(k,'group')||{},t=total(k);s2.push(R([c(mLabel(k,1)),c(ag.Savings||0,'n'),c(ag.Investments||0,'n'),c(ag.Retirement||0,'n'),c(t,'tn')].concat(['mom','qoq','yoy','ytd'].map(cp=>c(change(t,total(cmpMonth(k,cp))).pct,'p'))).concat([c(S.snapshots[k].note||'')])));});
+  // Sheet 3: all data (long format)
+  const s3=[R(['Month','Institution','Kind','Type','Asset group','Value (₹)','Saved at'].map(x=>c(x,'h')))];
+  sm.forEach(k=>{const v=S.snapshots[k].values;rowDefs('account').forEach(r=>{if(v[r.key]==null)return;const a=accById(r.key),i=inst(a.instId)||{};s3.push(R([c(k),c(r.label),c(i.kind||''),c(r.sub),c(r.group),c(v[r.key],'n'),c(new Date(S.snapshots[k].savedAt).toLocaleString())]));});});
+  const xml=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles><Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+<Style ss:ID="title"><Font ss:Bold="1" ss:Size="13"/></Style>
+<Style ss:ID="h"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#257DE0" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style>
+<Style ss:ID="b"><Font ss:Bold="1"/></Style>
+<Style ss:ID="tb"><Font ss:Bold="1"/><Interior ss:Color="#E8F1FC" ss:Pattern="Solid"/></Style>
+<Style ss:ID="n"><NumberFormat ss:Format="${INR}"/></Style>
+<Style ss:ID="tn"><Font ss:Bold="1"/><Interior ss:Color="#E8F1FC" ss:Pattern="Solid"/><NumberFormat ss:Format="${INR}"/></Style>
+<Style ss:ID="p"><NumberFormat ss:Format="+0.0%;-0.0%;0.0%"/></Style></Styles>
+${sheet('Grid view',g,[two?150:130].concat(two?[130]:[]).concat(months.map(()=>95)),2)}
+${sheet('Monthly summary',s2,[90,100,100,100,110,70,70,70,70,200],1)}
+${sheet('All saved data',s3,[70,160,110,140,90,100,140],1)}
+</Workbook>`;
+  download(`wealth-tracker-${new Date().toISOString().slice(0,10)}.xls`,xml,'application/vnd.ms-excel');
+  toast('Excel workbook downloaded (3 sheets)');
+}
+
+/* ---------- tooltip & toast ---------- */
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.classList.remove('on');return;}tip.innerHTML=t.getAttribute('data-tip');tip.classList.add('on');posTip(e);});
+document.addEventListener('mousemove',e=>{if(tip.classList.contains('on'))posTip(e);});
+document.addEventListener('scroll',()=>tip.classList.remove('on'),true);
+function posTip(e){const r=tip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';}
+let _tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),2600);}
+let _rz;addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>{if(UI.tab==='dashboard'&&savedMonths().length){_aggCache.clear();drawStack();drawGrowth();}},150);});
+window.addEventListener('storage',e=>{if(e.key===KEY){S=load();render();}});
+
+render();
+</script>
+</body>
+</html>
