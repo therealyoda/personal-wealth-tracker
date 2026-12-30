@@ -17,6 +17,8 @@ There is no server, no login and nothing to install. Your numbers are stored **o
 | **Monthly Entry** | Fill in month-end balances, copy last month's values, save a snapshot. Unsaved edits are kept as a draft. Saving one month never changes another |
 | **Admin** | Add banks / brokers / employers and tick the types held at each (Savings Account, FD, Mutual Funds, Stocks, PPF, EPF…). Add your own types. KPI definitions and formulas |
 | **Number format** | Header switch between full Indian grouping (₹1,28,670) and short form (₹1.28L, ₹2.4Cr) |
+| **Works on phones** | Responsive layout; on phones the pages move into a ☰ menu, KPIs become a swipeable strip, and tapping a number shows its tooltip |
+| **About** | A short intro pop-up on first visit; reopen it any time from **ⓘ About** (in the ☰ menu on phones) |
 | **Export** | Excel workbook (grid view, monthly summary, all saved data) and a JSON backup you can restore |
 
 ---
